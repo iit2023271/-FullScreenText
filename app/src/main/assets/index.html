@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>FullScreen Text</title>
+<style>
+  :root{--bg:#0f1115;--card:#181c23;--line:#262c38;--txt:#f2f4f8;--muted:#9aa4b5;--btn:#232936;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
+  body{padding-bottom:110px;}
+  header{padding:20px 18px 8px;}
+  header h1{font-size:20px;margin:0 0 4px;font-weight:700;}
+  header p{margin:0;color:var(--muted);font-size:13px;line-height:1.45;}
+  .wrap{padding:10px 14px;max-width:720px;margin:0 auto;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 0 12px;font-weight:600;}
+  textarea{width:100%;min-height:130px;background:#0b0d11;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:16px;line-height:1.55;resize:vertical;outline:none;}
+  textarea:focus{border-color:#4a5568;}
+  .row{display:flex;align-items:center;gap:10px;}
+  .row.space{justify-content:space-between;}
+  .meta{color:var(--muted);font-size:12px;margin-top:8px;}
+  label.lab{font-size:15px;font-weight:600;}
+  .val{font-size:14px;color:var(--muted);min-width:80px;text-align:right;font-variant-numeric:tabular-nums;}
+  input[type=range]{width:100%;accent-color:#fff;height:32px;}
+  .stepbtn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--btn);color:#fff;font-size:20px;line-height:1;}
+  .swatches{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;}
+  .sw{width:44px;height:44px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0;}
+  .sw.on{border-color:#fff;box-shadow:0 0 0 2px #000, 0 0 0 4px #fff;}
+  .sw.white{background:#fff;border-color:#888;}
+  .hexrow{display:flex;gap:8px;margin-top:12px;align-items:center;}
+  .hexrow input[type=text]{flex:1;background:#0b0d11;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:15px;text-transform:uppercase;min-width:0;}
+  input[type=color]{width:52px;height:44px;border:1px solid var(--line);border-radius:10px;background:#0b0d11;padding:2px;}
+  .seg{display:flex;gap:8px;}
+  .seg button{flex:1;border:1px solid var(--line);background:var(--btn);color:var(--txt);border-radius:12px;padding:12px 6px;font-size:14px;font-weight:600;}
+  .seg button.on{background:#fff;color:#000;border-color:#fff;}
+  .btn{border:1px solid var(--line);background:var(--btn);color:#fff;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:600;}
+  .btn.light{background:#fff;color:#000;border-color:#fff;}
+  .switch{position:relative;width:52px;height:30px;flex:none;}
+  .switch input{opacity:0;width:0;height:0;}
+  .slider{position:absolute;inset:0;background:#333a47;border-radius:999px;transition:.2s;}
+  .slider:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;}
+  .switch input:checked + .slider{background:#fff;}
+  .switch input:checked + .slider:before{transform:translateX(22px);background:#000;}
+  .preview{border-radius:12px;min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;word-break:break-word;overflow:hidden;border:1px solid var(--line);}
+  .memitem{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:#0b0d11;}
+  .memitem .snip{font-size:14px;line-height:1.5;max-height:63px;overflow:hidden;}
+  .memitem .mmeta{color:var(--muted);font-size:12px;margin:6px 0 10px;}
+  .empty{color:var(--muted);font-size:14px;padding:8px 2px;}
+  .hint{font-size:13px;color:var(--muted);line-height:1.6;}
+  .hint b{color:var(--txt);}
+  .presetrow{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:#0b0d11;}
+  .presetrow .pname{font-size:15px;font-weight:700;}
+  .presetrow .pmeta{color:var(--muted);font-size:12px;margin:4px 0 10px;}
+  .presetrow .row{flex-wrap:wrap;}
+  .slidefield{margin-top:12px;}
+  .slidefield label{font-size:13px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px;}
+  .slidefield textarea{min-height:76px;font-size:15px;}
+  input[type=text].nameinput{width:100%;background:#0b0d11;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:15px;}
+  #startbar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:rgba(15,17,21,.97);border-top:1px solid var(--line);z-index:20;}
+  #startBtn{width:100%;padding:16px;font-size:17px;border-radius:14px;background:#fff;color:#000;border:none;font-weight:800;}
+  /* DISPLAY MODE: only your text on your chosen background, nothing else. */
+  #display{position:fixed;inset:0;display:none;z-index:100;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;}
+  #display.on{display:flex;align-items:center;justify-content:center;}
+  #display.scroll{overflow-y:auto;align-items:flex-start;}
+  #dtext{text-align:center;padding:5vw;line-height:1.25;font-weight:700;word-break:break-word;width:100%;}
+  #exitHint{position:absolute;top:10px;left:0;right:0;text-align:center;font-size:12px;opacity:.55;pointer-events:none;}
+  #slideCounter{position:absolute;bottom:12px;right:16px;font-size:14px;font-weight:600;opacity:.65;pointer-events:none;display:none;}
+  /* v1.2: on-screen slide arrows (preset presentation only) — a fallback if a swipe misses. */
+  .navBtn{position:absolute;top:50%;transform:translateY(-50%);width:64px;height:64px;border:none;background:transparent;font-size:44px;font-weight:700;line-height:1;opacity:.55;cursor:pointer;display:none;z-index:101;padding:0;}
+  #prevBtn{left:8px;}
+  #nextBtn{right:8px;}
+  .navBtn.dim{opacity:.18;}
+</style>
+</head>
+<body>
+<div id="editor">
+  <header>
+    <h1>FullScreen Text</h1>
+    <p>Type a message, pick a background colour, press Show. Your text fills the whole screen — big enough to read from across the room, without you having to talk.</p>
+  </header>
+  <div class="wrap">
+    <div class="card">
+      <h2>Slide presets</h2>
+      <p class="hint">Save a set of slides — e.g. 5, 19 or 20 — enter the text for each slide, press <b>START</b>, then swipe through them one by one, like photos in a gallery. Presets are saved on this phone.</p>
+      <div id="presetList"></div>
+      <div class="hexrow">
+        <input type="text" id="newPresetName" maxlength="40" placeholder="Preset name, e.g. Morning 5">
+        <input type="text" id="newPresetCount" maxlength="2" inputmode="numeric" placeholder="Slides" style="max-width:70px;flex:none;">
+        <button class="btn light" id="newPresetBtn" type="button">+ New</button>
+      </div>
+      <div class="meta">Any number of slides, 1–50. Tap Edit to write the slides, START to present them.</div>
+    </div>
+
+    <div class="card" id="presetEditorCard" style="display:none">
+      <h2 id="presetEditorTitle">Preset slides</h2>
+      <input type="text" class="nameinput" id="presetNameEdit" maxlength="40" placeholder="Preset name">
+      <div class="row" style="margin-top:12px"><button class="btn light presetStartBtn" type="button" style="flex:1">▶ START PRESET</button></div>
+      <div id="slideFields"></div>
+      <div class="meta">Empty slides are skipped when presenting. The colours, size and direction further down this page save with this preset.</div>
+      <div class="row" style="margin-top:12px;gap:8px">
+        <button class="btn light presetStartBtn" type="button" style="flex:1">▶ START PRESET</button>
+        <button class="btn" id="presetDoneBtn" type="button">Done</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Your text</h2>
+      <textarea id="text" placeholder="Type your message here... e.g. I am happy today!"></textarea>
+      <div class="row space">
+        <div class="meta" id="counts">0 characters</div>
+        <div class="row">
+          <button class="btn" id="exampleBtn" type="button">Example</button>
+          <button class="btn" id="clearBtn" type="button">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Background colour</h2>
+      <div class="swatches" id="bgSwatches"></div>
+      <div class="hexrow">
+        <input type="text" id="bgHex" maxlength="7" placeholder="#FFFFFF" value="#FFFFFF">
+        <input type="color" id="bgPicker" value="#ffffff">
+        <button class="btn" id="bgApply" type="button">Apply</button>
+      </div>
+      <div class="meta">Tap a colour, or type a hex code like #FFEB3B. White is the default.</div>
+    </div>
+
+    <div class="card">
+      <h2>Text colour</h2>
+      <div class="swatches" id="fgSwatches"></div>
+      <div class="hexrow">
+        <input type="text" id="fgHex" maxlength="7" placeholder="#000000" value="#000000">
+        <input type="color" id="fgPicker" value="#000000">
+        <button class="btn" id="fgApply" type="button">Apply</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Direction — horizontal or vertical</h2>
+      <div class="seg" id="orientSeg">
+        <button type="button" data-orient="auto">Auto</button>
+        <button type="button" data-orient="portrait">Vertical ↕</button>
+        <button type="button" data-orient="landscape">Horizontal ↔</button>
+      </div>
+      <div class="meta">Horizontal locks the screen sideways, so the text reads left-to-right across the wide screen. Vertical keeps it upright.</div>
+    </div>
+
+    <div class="card">
+      <h2>Text size</h2>
+      <div class="row space"><span class="lab">Auto-fit to screen</span><label class="switch"><input type="checkbox" id="autofit" checked><span class="slider"></span></label></div>
+      <div class="meta" style="margin:0 0 12px">ON — the text grows as big as the screen allows, and shrinks automatically when you type more. OFF — the size below is used exactly.</div>
+      <div class="row space"><span class="lab">Size</span><span class="val" id="fontVal"></span></div>
+      <div class="row"><button class="stepbtn" data-step="-10" type="button">−</button><input type="range" id="font" min="20" max="300" step="2"><button class="stepbtn" data-step="10" type="button">+</button></div>
+      <div class="meta" id="fontNote"></div>
+      <div style="height:12px"></div>
+      <div class="row space"><span class="lab">Bold text</span><label class="switch"><input type="checkbox" id="bold" checked><span class="slider"></span></label></div>
+      <div style="height:10px"></div>
+      <div class="row space"><span class="lab">Align centre</span><label class="switch"><input type="checkbox" id="center" checked><span class="slider"></span></label></div>
+    </div>
+
+    <div class="card">
+      <h2>Preview</h2>
+      <div class="preview" id="preview">Your message will appear here</div>
+      <div class="meta">Preview shows your colours. The real size is fitted on the full screen when you press Show.</div>
+    </div>
+
+    <div class="card">
+      <h2>Recent messages (<span id="memCount">0/5</span>)</h2>
+      <div id="memList"></div>
+    </div>
+
+    <div class="card">
+      <h2>How to exit the full screen</h2>
+      <p class="hint"><b>Hold anywhere for 1 second</b>, or <b>tap the top centre</b>, or press <b>Back</b>. A single tap does nothing, so the message stays up while you show it to someone.<br>In a preset, <b>swipe left for the next slide</b> and <b>swipe right for the previous slide</b>, like photos in a gallery — or tap the <b>‹ ›</b> arrows on the sides.</p>
+    </div>
+  </div>
+  <div id="startbar"><button id="startBtn" type="button">▶ SHOW FULL SCREEN</button></div>
+</div>
+
+<div id="display"><div id="exitHint">Hold 1 sec or tap top centre to exit</div><div id="dtext"></div><button id="prevBtn" class="navBtn" type="button" aria-label="Previous slide">‹</button><button id="nextBtn" class="navBtn" type="button" aria-label="Next slide">›</button><div id="slideCounter"></div></div>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id);};
+  var BG=[["White","#FFFFFF"],["Black","#000000"],["Yellow","#FFEB3B"],["Red","#E53935"],["Blue","#1565C0"],["Green","#2E7D32"]];
+  var FG=[["Black","#000000"],["White","#FFFFFF"],["Yellow","#FFEB3B"],["Red","#E53935"],["Blue","#1565C0"],["Green","#2E7D32"]];
+  var S={bg:"#FFFFFF",fg:"#000000",orient:"auto",autofit:true,font:200,bold:true,center:true};
+  try{var s=JSON.parse(localStorage.getItem("fst_settings")||"null");
+    if(s){ if(/^#[0-9A-Fa-f]{6}$/.test(s.bg||""))S.bg=s.bg.toUpperCase();
+      if(/^#[0-9A-Fa-f]{6}$/.test(s.fg||""))S.fg=s.fg.toUpperCase();
+      if(["auto","portrait","landscape"].indexOf(s.orient)>=0)S.orient=s.orient;
+      if(typeof s.autofit==="boolean")S.autofit=s.autofit;
+      if(typeof s.font==="number")S.font=Math.max(20,Math.min(300,s.font));
+      if(typeof s.bold==="boolean")S.bold=s.bold;
+      if(typeof s.center==="boolean")S.center=s.center; }}catch(e){}
+  function clamp(v,a,b){v=+v; if(isNaN(v))v=a; return Math.max(a,Math.min(b,v));}
+  function saveSettings(){try{localStorage.setItem("fst_settings",JSON.stringify(S));}catch(e){}}
+  function normHex(v){v=(v||"").trim(); if(!v)return null; if(v[0]!=="#")v="#"+v; return /^#[0-9A-Fa-f]{6}$/.test(v)?v.toUpperCase():null;}
+  function buildSwatches(el,list,cur,get,set){
+    el.innerHTML="";
+    list.forEach(function(c){
+      var b=document.createElement("button"); b.type="button"; b.className="sw"+(cur().toUpperCase()===c[1]?" on":"");
+      b.style.background=c[1]; b.title=c[0]; b.setAttribute("aria-label",c[0]);
+      b.onclick=function(){ set(c[1]); render(); };
+      el.appendChild(b);
+    });
+  }
+  function history(){try{return JSON.parse(localStorage.getItem("fst_history")||"[]");}catch(e){return[];}}
+  function setHistory(h){try{localStorage.setItem("fst_history",JSON.stringify(h.slice(0,5)));}catch(e){}}
+  function addHistory(t){t=(t||"").trim(); if(!t)return; var h=history().filter(function(x){return x.text!==t;}); h.unshift({text:t,ts:Date.now()}); setHistory(h); renderHistory();}
+  function renderHistory(){
+    var h=history(); $("memCount").textContent=h.length+"/5"; var list=$("memList"); list.innerHTML="";
+    if(!h.length){list.innerHTML='<div class="empty">No saved messages yet. They save here when you press Show — only the latest 5 are kept.</div>';return;}
+    h.forEach(function(item,idx){
+      var d=document.createElement("div"); d.className="memitem";
+      var sn=document.createElement("div"); sn.className="snip"; sn.textContent=item.text; d.appendChild(sn);
+      var m=document.createElement("div"); m.className="mmeta"; var dt=new Date(item.ts);
+      m.textContent=item.text.length+" characters · "+dt.toLocaleDateString()+" "+dt.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}); d.appendChild(m);
+      var r=document.createElement("div"); r.className="row";
+      var use=document.createElement("button"); use.className="btn light"; use.type="button"; use.textContent="Use this";
+      use.onclick=function(){$("text").value=item.text; render(); window.scrollTo({top:0,behavior:"smooth"});};
+      var del=document.createElement("button"); del.className="btn"; del.type="button"; del.textContent="Delete";
+      del.onclick=function(){var hh=history(); hh.splice(idx,1); setHistory(hh); renderHistory();};
+      r.appendChild(use); r.appendChild(del); d.appendChild(r); list.appendChild(d);
+    });
+  }
+
+  /* ---------- Slide presets (v1.1) ---------- */
+  var presets=[];
+  try{presets=JSON.parse(localStorage.getItem("fst_presets")||"[]"); if(!Array.isArray(presets))presets=[];}catch(e){presets=[];}
+  var editingPresetId=null;
+  function savePresets(){try{localStorage.setItem("fst_presets",JSON.stringify(presets));}catch(e){}}
+  function findPreset(id){for(var i=0;i<presets.length;i++){if(presets[i].id===id)return presets[i];}return null;}
+  function presetSettings(p){return {bg:p.settings.bg,fg:p.settings.fg,orient:p.settings.orient,autofit:p.settings.autofit,font:p.settings.font,bold:p.settings.bold,center:p.settings.center};}
+  function applyPresetSettings(p){
+    var ps=p.settings||{};
+    if(/^#[0-9A-Fa-f]{6}$/.test(ps.bg||""))S.bg=ps.bg.toUpperCase();
+    if(/^#[0-9A-Fa-f]{6}$/.test(ps.fg||""))S.fg=ps.fg.toUpperCase();
+    if(["auto","portrait","landscape"].indexOf(ps.orient)>=0)S.orient=ps.orient;
+    if(typeof ps.autofit==="boolean")S.autofit=ps.autofit;
+    if(typeof ps.font==="number")S.font=Math.max(20,Math.min(300,ps.font));
+    if(typeof ps.bold==="boolean")S.bold=ps.bold;
+    if(typeof ps.center==="boolean")S.center=ps.center;
+  }
+  function renderPresets(){
+    var list=$("presetList"); list.innerHTML="";
+    if(!presets.length){list.innerHTML='<div class="empty">No presets yet. Type a name and a slide count above, then tap + New — e.g. 5, 19 or 20 slides.</div>';return;}
+    presets.forEach(function(p){
+      var filled=0; p.slides.forEach(function(t){if((t||"").trim())filled++;});
+      var d=document.createElement("div"); d.className="presetrow";
+      var n=document.createElement("div"); n.className="pname"; n.textContent=p.name; d.appendChild(n);
+      var m=document.createElement("div"); m.className="pmeta";
+      m.textContent=p.slides.length+" slides · "+filled+" filled"; d.appendChild(m);
+      var r=document.createElement("div"); r.className="row";
+      var start=document.createElement("button"); start.className="btn light"; start.type="button"; start.textContent="▶ START";
+      start.onclick=function(){startPreset(p.id);};
+      var edit=document.createElement("button"); edit.className="btn"; edit.type="button"; edit.textContent="Edit";
+      edit.onclick=function(){openPresetEditor(p.id);};
+      var dup=document.createElement("button"); dup.className="btn"; dup.type="button"; dup.textContent="Copy";
+      dup.onclick=function(){duplicatePreset(p.id);};
+      var del=document.createElement("button"); del.className="btn"; del.type="button"; del.textContent="Delete";
+      del.onclick=function(){if(confirm("Delete preset \""+p.name+"\"?")){presets=presets.filter(function(x){return x.id!==p.id;}); if(editingPresetId===p.id){editingPresetId=null; $("presetEditorCard").style.display="none";} savePresets(); renderPresets();}};
+      r.appendChild(start); r.appendChild(edit); r.appendChild(dup); r.appendChild(del); d.appendChild(r);
+      list.appendChild(d);
+    });
+  }
+  function newPreset(){
+    var count=clamp(parseInt($("newPresetCount").value,10)||5,1,50);
+    var name=$("newPresetName").value.trim()||("Preset — "+count+" slides");
+    var slides=[]; for(var i=0;i<count;i++)slides.push("");
+    var p={id:Date.now(),name:name,slides:slides,settings:{bg:S.bg,fg:S.fg,orient:S.orient,autofit:S.autofit,font:S.font,bold:S.bold,center:S.center}};
+    presets.push(p); savePresets(); renderPresets();
+    $("newPresetName").value=""; $("newPresetCount").value="";
+    openPresetEditor(p.id);
+  }
+  function openPresetEditor(id){
+    var p=findPreset(id); if(!p)return;
+    editingPresetId=id;
+    applyPresetSettings(p);
+    $("presetEditorTitle").textContent=p.name+" — "+p.slides.length+" slides";
+    $("presetNameEdit").value=p.name;
+    var box=$("slideFields"); box.innerHTML="";
+    p.slides.forEach(function(txt,i){
+      var wrap=document.createElement("div"); wrap.className="slidefield";
+      var lab=document.createElement("label"); lab.textContent="Slide "+(i+1); wrap.appendChild(lab);
+      var ta=document.createElement("textarea"); ta.value=txt||""; ta.placeholder="Type slide "+(i+1)+" text here...";
+      ta.oninput=function(){var pp=findPreset(editingPresetId); if(pp){pp.slides[i]=ta.value; savePresets(); renderPresets();}};
+      wrap.appendChild(ta); box.appendChild(wrap);
+    });
+    $("presetEditorCard").style.display="block";
+    render();
+    $("presetEditorCard").scrollIntoView({behavior:"smooth"});
+  }
+  function savePresetFromEditor(){
+    var p=findPreset(editingPresetId); if(!p)return p;
+    var name=$("presetNameEdit").value.trim(); if(name)p.name=name;
+    p.settings={bg:S.bg,fg:S.fg,orient:S.orient,autofit:S.autofit,font:S.font,bold:S.bold,center:S.center};
+    savePresets(); renderPresets(); return p;
+  }
+  function duplicatePreset(id){
+    var p=findPreset(id); if(!p)return;
+    var copy={id:Date.now()+1,name:p.name+" (copy)",slides:p.slides.slice(),settings:{bg:p.settings.bg,fg:p.settings.fg,orient:p.settings.orient,autofit:p.settings.autofit,font:p.settings.font,bold:p.settings.bold,center:p.settings.center}};
+    presets.push(copy); savePresets(); renderPresets();
+  }
+  function startPreset(id){
+    var p=findPreset(id); if(!p)return;
+    if(editingPresetId===id)savePresetFromEditor();
+    var slides=p.slides.map(function(t){return (t||"").trim();}).filter(function(t){return t.length>0;});
+    if(!slides.length){alert("This preset has no text yet. Tap Edit and type something on at least one slide.");return;}
+    applyPresetSettings(p); render();
+    presSlides=slides; presIdx=0;
+    enterPresentation();
+  }
+  $("newPresetBtn").onclick=newPreset;
+  $("presetDoneBtn").onclick=function(){savePresetFromEditor(); editingPresetId=null; $("presetEditorCard").style.display="none";};
+  $("presetNameEdit").oninput=function(){var p=findPreset(editingPresetId); if(p){var n=this.value.trim(); if(n){p.name=n; $("presetEditorTitle").textContent=n+" — "+p.slides.length+" slides"; savePresets(); renderPresets();}}};
+  document.querySelectorAll(".presetStartBtn").forEach(function(b){b.onclick=function(){if(editingPresetId!==null)startPreset(editingPresetId);};});
+
+  function render(){
+    buildSwatches($("bgSwatches"),BG,function(){return S.bg;},null,function(v){S.bg=v;});
+    buildSwatches($("fgSwatches"),FG,function(){return S.fg;},null,function(v){S.fg=v;});
+    $("bgHex").value=S.bg; $("bgPicker").value=S.bg.toLowerCase();
+    $("fgHex").value=S.fg; $("fgPicker").value=S.fg.toLowerCase();
+    document.querySelectorAll("#orientSeg button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-orient")===S.orient); });
+    $("autofit").checked=S.autofit; $("bold").checked=S.bold; $("center").checked=S.center;
+    $("font").value=S.font; $("fontVal").textContent=S.font+" px";
+    $("fontNote").textContent=S.autofit
+      ? "Auto-fit is ON: "+S.font+" px is the biggest the text will get. Short text fills the screen; long text shrinks to fit."
+      : "Auto-fit is OFF: the text will show at exactly "+S.font+" px. Very long text may need scrolling.";
+    var t=$("text").value.trim();
+    $("counts").textContent=$("text").value.length+($("text").value.length===1?" character":" characters");
+    var pv=$("preview"); pv.style.background=S.bg; pv.style.color=S.fg;
+    pv.style.fontWeight=S.bold?"700":"400"; pv.style.textAlign=S.center?"center":"left";
+    pv.style.justifyContent=S.center?"center":"flex-start";
+    pv.textContent=t||"Your message will appear here";
+    pv.style.fontSize=Math.min(S.font,64)+"px";
+    saveSettings();
+    // If a preset is being edited, its saved colours/size follow the controls on this page.
+    if(editingPresetId!==null){var p=findPreset(editingPresetId); if(p){p.settings={bg:S.bg,fg:S.fg,orient:S.orient,autofit:S.autofit,font:S.font,bold:S.bold,center:S.center}; savePresets();}}
+  }
+  document.querySelectorAll("#orientSeg button").forEach(function(b){
+    b.onclick=function(){ S.orient=b.getAttribute("data-orient"); render(); };
+  });
+  $("bgApply").onclick=function(){var v=normHex($("bgHex").value); if(v){S.bg=v; render();} else {alert("Enter a colour like #FFFFFF");}};
+  $("fgApply").onclick=function(){var v=normHex($("fgHex").value); if(v){S.fg=v; render();} else {alert("Enter a colour like #000000");}};
+  $("bgPicker").oninput=function(){S.bg=this.value.toUpperCase(); render();};
+  $("fgPicker").oninput=function(){S.fg=this.value.toUpperCase(); render();};
+  $("bgHex").onchange=function(){var v=normHex(this.value); if(v){S.bg=v; render();}};
+  $("fgHex").onchange=function(){var v=normHex(this.value); if(v){S.fg=v; render();}};
+  $("autofit").onchange=function(){S.autofit=this.checked; render();};
+  $("bold").onchange=function(){S.bold=this.checked; render();};
+  $("center").onchange=function(){S.center=this.checked; render();};
+  $("font").oninput=function(){S.font=+this.value; render();};
+  document.querySelectorAll("[data-step]").forEach(function(b){b.onclick=function(){S.font=clamp(S.font+(+b.getAttribute("data-step")),20,300); render();};});
+  $("text").oninput=function(){try{localStorage.setItem("fst_current",$("text").value);}catch(e){} render();};
+  $("clearBtn").onclick=function(){$("text").value=""; try{localStorage.removeItem("fst_current");}catch(e){} render();};
+  $("exampleBtn").onclick=function(){$("text").value="I am happy today!"; render();};
+  try{var cur=localStorage.getItem("fst_current"); if(cur)$("text").value=cur;}catch(e){}
+
+  /* ---------- Display mode ---------- */
+  var disp=$("display"), dtext=$("dtext"), inDisplay=false;
+  var presSlides=null, presIdx=0;
+  function bridge(){return window.AndroidBridge||null;}
+  function fitText(){
+    if(!inDisplay) return;
+    var max=S.font;
+    if(!S.autofit){ dtext.style.fontSize=max+"px"; disp.classList.toggle("scroll", dtext.scrollHeight>disp.clientHeight); return; }
+    disp.classList.remove("scroll");
+    var lo=12, hi=max, best=12;
+    // Binary search: biggest size that fits both width and height.
+    for(var i=0;i<24;i++){
+      var mid=Math.floor((lo+hi)/2);
+      dtext.style.fontSize=mid+"px";
+      if(dtext.scrollHeight<=disp.clientHeight && dtext.scrollWidth<=disp.clientWidth){ best=mid; lo=mid+1; }
+      else { hi=mid-1; }
+      if(lo>hi) break;
+    }
+    dtext.style.fontSize=best+"px";
+  }
+  function updateNavBtns(){
+    // v1.2: arrows only in a preset presentation; dim at the ends (no looping).
+    var show=!!presSlides;
+    $("prevBtn").style.display=show?"block":"none";
+    $("nextBtn").style.display=show?"block":"none";
+    if(show){
+      $("prevBtn").style.color=S.fg; $("nextBtn").style.color=S.fg;
+      $("prevBtn").classList.toggle("dim", presIdx<=0);
+      $("nextBtn").classList.toggle("dim", presIdx>=presSlides.length-1);
+    }
+  }
+  function showSlide(i){
+    if(!presSlides)return;
+    presIdx=Math.max(0,Math.min(presSlides.length-1,i));
+    dtext.textContent=presSlides[presIdx];
+    var c=$("slideCounter"); c.textContent=(presIdx+1)+" / "+presSlides.length; c.style.display="block"; c.style.color=S.fg;
+    disp.scrollTop=0;
+    updateNavBtns();
+    fitText();
+  }
+  function nextSlide(){ if(presSlides && presIdx<presSlides.length-1) showSlide(presIdx+1); }
+  function prevSlide(){ if(presSlides && presIdx>0) showSlide(presIdx-1); }
+  function enterPresentation(){
+    inDisplay=true;
+    disp.style.background=S.bg;
+    dtext.style.color=S.fg;
+    dtext.style.fontWeight=S.bold?"700":"400";
+    dtext.style.textAlign=S.center?"center":"left";
+    disp.classList.add("on");
+    var b=bridge(); if(b){try{b.setDisplayMode(true); b.setOrientation(S.orient);}catch(e){}}
+    if(presSlides){ showSlide(presIdx); } else { updateNavBtns(); }
+    requestAnimationFrame(function(){ fitText(); });
+    setTimeout(fitText, 350);
+    setTimeout(fitText, 900);
+    setTimeout(function(){ var h=$("exitHint"); if(h) h.style.display="none"; }, 4000);
+    var h2=$("exitHint"); if(h2){ h2.style.display="block"; h2.style.color=S.fg; }
+  }
+  function startDisplay(){
+    var t=$("text").value.trim(); if(!t){alert("Please type some text first."); return;}
+    addHistory(t);
+    presSlides=null; presIdx=0;
+    $("slideCounter").style.display="none";
+    dtext.textContent=t;
+    enterPresentation();
+  }
+  function exitDisplay(){
+    inDisplay=false; presSlides=null; presIdx=0;
+    $("slideCounter").style.display="none";
+    $("prevBtn").style.display="none"; $("nextBtn").style.display="none";
+    disp.classList.remove("on"); disp.classList.remove("scroll");
+    var b=bridge(); if(b){try{b.setDisplayMode(false); b.setOrientation("auto");}catch(e){}}
+  }
+  window.__exitDisplay=exitDisplay;
+  $("startBtn").onclick=startDisplay;
+  var pStart=null, longTimer=null, longFired=false, gestureDone=false;
+  function cancelLongPress(){ if(longTimer){clearTimeout(longTimer); longTimer=null;} }
+  function gestureStart(x,y){
+    // v1.2: a fresh gesture resets the "already handled" guard; the 1s hold-to-exit
+    // timer starts here and is cancelled by ANY real movement (see gestureMove).
+    if(pStart) return; // pointerdown + touchstart both fire for one touch — keep the first.
+    pStart={x:x,y:y}; longFired=false; gestureDone=false;
+    longTimer=setTimeout(function(){longFired=true; exitDisplay();},1000);
+  }
+  function gestureMove(x,y){
+    // v1.2: once the finger has moved >10px this is a swipe/drag, not a hold —
+    // cancel the hold-to-exit timer so a slow swipe can never exit the display.
+    if(!pStart)return;
+    if(Math.abs(x-pStart.x)>10 || Math.abs(y-pStart.y)>10) cancelLongPress();
+  }
+  function gestureEnd(x,y){
+    // v1.2: shared end handler for pointerup AND touchend. gestureDone guards
+    // against both firing for the same touch (which would advance two slides).
+    if(!pStart || gestureDone) return;
+    gestureDone=true;
+    cancelLongPress();
+    if(longFired){ pStart=null; return; }
+    var dx=x-pStart.x, dy=y-pStart.y;
+    // Swipe (horizontal, >30px, mostly sideways): gallery direction — drag the
+    // photo LEFT to reveal the next slide, RIGHT to go back. Snaps to one slide.
+    if(Math.abs(dx)>30 && Math.abs(dx)>Math.abs(dy)*1.2){
+      if(presSlides){ if(dx<0)nextSlide(); else prevSlide(); }
+      pStart=null; return; // a swipe never also exits — return after handling it.
+    }
+    var w=window.innerWidth,h=window.innerHeight;
+    if(y<h*0.16 && x>w*0.33 && x<w*0.67){ exitDisplay(); }
+    pStart=null;
+  }
+  disp.addEventListener("pointerdown",function(e){ gestureStart(e.clientX,e.clientY); });
+  disp.addEventListener("pointermove",function(e){ gestureMove(e.clientX,e.clientY); });
+  disp.addEventListener("pointerup",function(e){ gestureEnd(e.clientX,e.clientY); });
+  disp.addEventListener("pointercancel",function(){ cancelLongPress(); pStart=null; });
+  // v1.2: touch fallback alongside pointer events, in case the WebView does not
+  // fire pointer events reliably. gestureDone prevents double-handling.
+  disp.addEventListener("touchstart",function(e){ var t=e.changedTouches[0]; gestureStart(t.clientX,t.clientY); },{passive:true});
+  disp.addEventListener("touchmove",function(e){ var t=e.changedTouches[0]; gestureMove(t.clientX,t.clientY); },{passive:true});
+  disp.addEventListener("touchend",function(e){ var t=e.changedTouches[0]; gestureEnd(t.clientX,t.clientY); },{passive:true});
+  disp.addEventListener("touchcancel",function(){ cancelLongPress(); pStart=null; },{passive:true});
+  // v1.2: on-screen arrow buttons — a fallback if a swipe misses. They must not
+  // trigger the display's hold-to-exit / tap-to-exit logic, so stop propagation.
+  function wireNavBtn(id,fn){
+    var b=$(id);
+    b.addEventListener("pointerdown",function(e){ e.stopPropagation(); });
+    b.addEventListener("pointerup",function(e){ e.stopPropagation(); });
+    b.addEventListener("touchstart",function(e){ e.stopPropagation(); },{passive:true});
+    b.addEventListener("touchend",function(e){ e.stopPropagation(); },{passive:true});
+    b.addEventListener("click",function(e){ e.stopPropagation(); fn(); });
+  }
+  wireNavBtn("prevBtn",prevSlide);
+  wireNavBtn("nextBtn",nextSlide);
+  document.addEventListener("keydown",function(e){ if(!inDisplay)return; if(e.key==="Escape")exitDisplay(); if(e.key==="ArrowRight")nextSlide(); if(e.key==="ArrowLeft")prevSlide(); });
+  window.addEventListener("resize",function(){ if(inDisplay) fitText(); });
+  window.addEventListener("orientationchange",function(){ if(inDisplay) setTimeout(fitText,300); });
+  render(); renderHistory(); renderPresets();
+})();
+</script>
+</body>
+</html>
