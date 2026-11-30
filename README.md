@@ -54,7 +54,7 @@ Sometimes you can't (or don't want to) say a thing out loud — a noisy room, a 
 
 ## 🎬 Demo video
 
-<!-- DEMO_VIDEO_URL -->
+https://github.com/user-attachments/assets/f861b0b2-8586-4455-b546-c79a16f22ae5
 
 Typing a message, picking colours, showing it full screen, auto-fit with long text, and swiping through a slide preset. The video is a recreated walkthrough, not a phone screen recording. Also attached to the [v1.2 release](https://github.com/iit2023271/-FullScreenText/releases/tag/v1.2) if you want to download it.
 
